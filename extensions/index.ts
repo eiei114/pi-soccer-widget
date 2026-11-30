@@ -11,7 +11,8 @@
  * Optional env:
  *   PI_SOCCER_TEAM           - default team name, e.g. "Barcelona" (default: "Real Madrid")
  *   PI_SOCCER_COUNTRY        - default World Cup country, e.g. "Japan" or "JPN"
- *   PI_SOCCER_REFRESH_MIN    - refresh interval in minutes (default: 15)
+ *   PI_SOCCER_REFRESH_MIN    - club-mode widget refresh interval in minutes, 1-1440
+ *                             (default: 360, i.e. the 6-hour snapshot cache cadence)
  *   PI_SOCCER_LEAGUES        - comma-separated football-data league codes
  *
  * Commands:
@@ -59,6 +60,8 @@ const SNAPSHOT_TTL_MS = 6 * 60 * 60 * 1000;
 const WORLD_CUP_SNAPSHOT_TTL_MS = 60 * 60 * 1000;
 const WORLD_CUP_MATCHDAY_TTL_MS = 10 * 60 * 1000;
 const WORLD_CUP_REFRESH_MS = 10 * 60 * 1000;
+const MIN_CLUB_REFRESH_MINUTES = 1;
+const MAX_CLUB_REFRESH_MINUTES = 1440;
 const SYNC_LOCK_MS = 5 * 60 * 1000;
 const DISCOVERY_TOP_N = 3;
 const WORLD_CUP_CODE = "WC";
@@ -376,6 +379,7 @@ const TIME_ZONE_TO_WORLD_CUP_CODE: Record<string, string> = {
 let currentConfig: SoccerConfig | null = null;
 let refreshTimer: ReturnType<typeof setInterval> | null = null;
 let currentRefreshIntervalMs: number | null = null;
+let clubRefreshIntervalMs = SNAPSHOT_TTL_MS;
 let activeDisplayController: DisplayController | null = null;
 let displayControllerGeneration = 0;
 
@@ -814,6 +818,51 @@ function leagueCodes(): string[] {
   if (!raw) return [...DEFAULT_LEAGUES];
   const parsed = raw.split(",").map((part) => part.trim().toUpperCase()).filter(Boolean);
   return parsed.length > 0 ? parsed : [...DEFAULT_LEAGUES];
+}
+
+type ClubRefreshSetting = { intervalMs: number; invalidValue?: string };
+
+/**
+ * Parses `PI_SOCCER_REFRESH_MIN` for club mode only.
+ *
+ * Unset keeps the documented 6-hour club cadence. Anything that is not a whole number
+ * between 1 and 1440 minutes is ignored and the caller warns once instead of hammering
+ * the API with a tiny interval.
+ */
+function resolveClubRefreshSetting(): ClubRefreshSetting {
+  const raw = process.env.PI_SOCCER_REFRESH_MIN;
+  const trimmed = raw?.trim() ?? "";
+  if (!trimmed) return { intervalMs: SNAPSHOT_TTL_MS };
+
+  const minutes = Number(trimmed);
+  if (!Number.isInteger(minutes) || minutes < MIN_CLUB_REFRESH_MINUTES || minutes > MAX_CLUB_REFRESH_MINUTES) {
+    return { intervalMs: SNAPSHOT_TTL_MS, invalidValue: trimmed };
+  }
+  return { intervalMs: minutes * 60_000 };
+}
+
+/** Applies the club refresh override once per session start and warns a single time on an invalid value. */
+function applyClubRefreshSetting(ctx: any): void {
+  const setting = resolveClubRefreshSetting();
+  clubRefreshIntervalMs = setting.intervalMs;
+  if (setting.invalidValue === undefined) return;
+
+  const minutes = clubRefreshIntervalMs / 60_000;
+  try {
+    ctx.ui.notify(
+      `Soccer widget: ignoring PI_SOCCER_REFRESH_MIN="${setting.invalidValue}". `
+        + `Expected a whole number of minutes between ${MIN_CLUB_REFRESH_MINUTES} and ${MAX_CLUB_REFRESH_MINUTES}; `
+        + `using the default ${minutes}-minute club refresh interval.`,
+      "warning",
+    );
+  } catch {
+    // A missing UI must not stop the widget from starting.
+  }
+}
+
+/** Club-mode widget refresh cadence: `PI_SOCCER_REFRESH_MIN` when valid, otherwise the 6-hour cache cadence. */
+function clubRefreshInterval(): number {
+  return clubRefreshIntervalMs;
 }
 
 async function apiFetch(path: string, token: string): Promise<unknown> {
@@ -1975,13 +2024,13 @@ async function handleSoccerCommand(command: string, value: string, ctx: any): Pr
 /** Starts a refresh interval bound to the current session and guards stale-context timer failures. */
 function resetRefreshTimer(ctx: any, setWidget: SetWidget): void {
   clearRefreshTimer();
-  const intervalMs = shouldUseWorldCupWidget(currentConfig ?? readConfig()) ? WORLD_CUP_REFRESH_MS : SNAPSHOT_TTL_MS;
+  const intervalMs = shouldUseWorldCupWidget(currentConfig ?? readConfig()) ? WORLD_CUP_REFRESH_MS : clubRefreshInterval();
   currentRefreshIntervalMs = intervalMs;
   refreshTimer = setInterval(() => {
     void (async () => {
       const ui = ctx.ui;
       await refreshWidget(setWidget, ui.theme);
-      const nextIntervalMs = shouldUseWorldCupWidget(currentConfig ?? readConfig()) ? WORLD_CUP_REFRESH_MS : SNAPSHOT_TTL_MS;
+      const nextIntervalMs = shouldUseWorldCupWidget(currentConfig ?? readConfig()) ? WORLD_CUP_REFRESH_MS : clubRefreshInterval();
       if (nextIntervalMs !== currentRefreshIntervalMs) resetRefreshTimer(ctx, setWidget);
     })().catch((error) => {
       if (isStaleContextError(error)) {
@@ -2001,6 +2050,7 @@ function resetRefreshTimer(ctx: any, setWidget: SetWidget): void {
 
 export const __testing = {
   buildProviderUpdate,
+  clubRefreshInterval,
   createCompatibleProviderRuntime,
   editDistance,
   findNationalTeams,
@@ -2013,6 +2063,7 @@ export const __testing = {
   renderWorldCupSnapshot,
   normalizeName,
   readConfig,
+  resolveClubRefreshSetting,
   scoreTeamMatch,
   setFollowedWorldCupTeam,
   shouldUseWorldCupWidget,
@@ -2024,6 +2075,7 @@ export default function soccerWidgetExtension(pi: ExtensionAPI) {
     if (!ctx.hasUI) return;
 
     currentConfig = readConfig();
+    applyClubRefreshSetting(ctx);
     const generation = ++displayControllerGeneration;
     activeDisplayController?.stop();
     activeDisplayController = null;

@@ -27,6 +27,7 @@ Pi extension that shows a compact soccer widget above the prompt editor for your
 - 6-hour sync cache with optional `/soccer:sync`
 - One compact widget at a time
 - Configurable league search scope via `PI_SOCCER_LEAGUES`
+- Configurable club-mode refresh cadence via `PI_SOCCER_REFRESH_MIN` (1-1440 minutes, default 360)
 - Optional `pi-widget-core` provider support for `pi-widget-host` display switching
 
 ## Install
@@ -67,6 +68,8 @@ Optional environment fallback:
 ```bash
 FOOTBALL_DATA_API_TOKEN=your_api_token
 ```
+
+`PI_SOCCER_REFRESH_MIN` (1-1440 minutes) changes how often the club-mode widget redraws from cache; the API itself is still fetched at most every 6 hours. See [docs/usage.md](./docs/usage.md#optional-environment).
 
 ## Usage summary
 
