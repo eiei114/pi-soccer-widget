@@ -10,6 +10,7 @@ const originalHome = process.env.HOME;
 const originalUserProfile = process.env.USERPROFILE;
 const originalToken = process.env.FOOTBALL_DATA_API_TOKEN;
 const originalLeagues = process.env.PI_SOCCER_LEAGUES;
+const originalRefreshMin = process.env.PI_SOCCER_REFRESH_MIN;
 const registrySymbol = Symbol.for("pi-widget-host.registry.v1");
 const presenceSymbol = Symbol.for("pi-widget-host.presence.v1");
 
@@ -35,6 +36,7 @@ beforeEach(async () => {
   process.env.USERPROFILE = testHome;
   process.env.FOOTBALL_DATA_API_TOKEN = "test-token";
   process.env.PI_SOCCER_LEAGUES = "SA";
+  delete process.env.PI_SOCCER_REFRESH_MIN;
 
   agentDir = join(testHome, ".pi", "agent");
   configFile = join(agentDir, "pi-soccer-widget-config.json");
@@ -62,6 +64,7 @@ afterEach(() => {
   restoreEnv("USERPROFILE", originalUserProfile);
   restoreEnv("FOOTBALL_DATA_API_TOKEN", originalToken);
   restoreEnv("PI_SOCCER_LEAGUES", originalLeagues);
+  restoreEnv("PI_SOCCER_REFRESH_MIN", originalRefreshMin);
 });
 
 const theme = {
@@ -437,6 +440,127 @@ test("session shutdown clears the refresh timer before the extension ctx goes st
   } finally {
     globalThis.setInterval = originalSetInterval;
     globalThis.clearInterval = originalClearInterval;
+  }
+});
+
+test("club-mode refresh timer uses the 6-hour snapshot cadence when PI_SOCCER_REFRESH_MIN is unset", async () => {
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  const delays = [];
+
+  globalThis.setInterval = (_fn, delay) => {
+    delays.push(delay);
+    return { unref() {} };
+  };
+  globalThis.clearInterval = () => {};
+
+  try {
+    seedStaleCache(team(57, "Arsenal"));
+    globalThis.fetch = async () => response(500, { message: "server error" });
+
+    const { notifications } = await startSession();
+
+    assert.equal(delays.at(-1), 6 * 60 * 60 * 1000);
+    assert.equal(notifications.length, 0);
+  } finally {
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
+  }
+});
+
+test("club-mode refresh timer honors PI_SOCCER_REFRESH_MIN in minutes", async () => {
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  const delays = [];
+
+  globalThis.setInterval = (_fn, delay) => {
+    delays.push(delay);
+    return { unref() {} };
+  };
+  globalThis.clearInterval = () => {};
+
+  try {
+    seedStaleCache(team(57, "Arsenal"));
+    globalThis.fetch = async () => response(500, { message: "server error" });
+    process.env.PI_SOCCER_REFRESH_MIN = "5";
+
+    const { notifications } = await startSession();
+
+    assert.equal(delays.at(-1), 5 * 60 * 1000);
+    assert.equal(notifications.length, 0);
+  } finally {
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
+    delete process.env.PI_SOCCER_REFRESH_MIN;
+  }
+});
+
+for (const invalidValue of ["0", "-5", "abc", "2.5", "99999"]) {
+  test(`an invalid PI_SOCCER_REFRESH_MIN (${invalidValue}) falls back to the default cadence and warns once`, async () => {
+    const originalSetInterval = globalThis.setInterval;
+    const originalClearInterval = globalThis.clearInterval;
+    const delays = [];
+
+    globalThis.setInterval = (_fn, delay) => {
+      delays.push(delay);
+      return { unref() {} };
+    };
+    globalThis.clearInterval = () => {};
+
+    try {
+      seedStaleCache(team(57, "Arsenal"));
+      globalThis.fetch = async () => response(500, { message: "server error" });
+      process.env.PI_SOCCER_REFRESH_MIN = invalidValue;
+
+      const { notifications } = await startSession();
+
+      assert.equal(delays.at(-1), 6 * 60 * 60 * 1000);
+      const warnings = notifications.filter((entry) => entry.level === "warning");
+      assert.equal(warnings.length, 1);
+      assert.match(warnings[0].text, /PI_SOCCER_REFRESH_MIN/);
+      assert.match(warnings[0].text, /360-minute/);
+    } finally {
+      globalThis.setInterval = originalSetInterval;
+      globalThis.clearInterval = originalClearInterval;
+      delete process.env.PI_SOCCER_REFRESH_MIN;
+    }
+  });
+}
+
+test("PI_SOCCER_REFRESH_MIN does not change the World Cup refresh cadence", async () => {
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  const delays = [];
+
+  globalThis.setInterval = (_fn, delay) => {
+    delays.push(delay);
+    return { unref() {} };
+  };
+  globalThis.clearInterval = () => {};
+
+  try {
+    writeJson(configFile, {
+      favoriteTeamId: null,
+      teams: [],
+      worldCup: {
+        followedTeamId: 900017,
+        teams: [{ teamId: 900017, name: "Japan", shortName: "Japan", tla: "JPN", leagueCode: "WC" }],
+        countryCode: "JPN",
+        updatedAt: "2026-05-01T00:00:00Z",
+      },
+      updatedAt: "2026-05-01T00:00:00Z",
+    });
+    globalThis.fetch = async () => response(500, { message: "server error" });
+    process.env.PI_SOCCER_REFRESH_MIN = "5";
+
+    const { notifications } = await startSession();
+
+    assert.equal(delays.at(-1), 10 * 60 * 1000);
+    assert.deepEqual(notifications.filter((entry) => entry.level === "warning"), []);
+  } finally {
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
+    delete process.env.PI_SOCCER_REFRESH_MIN;
   }
 });
 

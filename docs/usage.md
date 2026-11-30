@@ -33,9 +33,13 @@ When set, the environment variable takes priority over the saved auth file.
 ```bash
 PI_SOCCER_TEAM="Real Madrid"
 PI_SOCCER_COUNTRY="Japan"
-PI_SOCCER_REFRESH_MIN=15
+PI_SOCCER_REFRESH_MIN=360
 PI_SOCCER_LEAGUES=PL,PD,SA,BL1,FL1,DED,PPL
 ```
+
+`PI_SOCCER_REFRESH_MIN` sets the club-mode widget refresh interval in whole minutes and is bounded to `1`–`1440`. Unset means the default 6-hour cadence. `0`, negatives, fractions, non-numeric text and anything above `1440` are ignored: the extension keeps the 6-hour default, warns once at session start, and names `PI_SOCCER_REFRESH_MIN` in that warning. World Cup mode keeps its own matchday cadence (`WORLD_CUP_REFRESH_MS`, 10 minutes) and does not read this variable.
+
+A shorter interval only re-renders the cached snapshot. The API is still fetched at most once per 6 hours (`SNAPSHOT_TTL_MS`) unless `/soccer:sync` forces a sync, so lowering the interval changes how often the widget is redrawn, not how often football-data.org is called.
 
 Default league search scope:
 
@@ -91,7 +95,7 @@ World Cup uses football-data.org `WC` endpoints. `WC` is not part of the normal 
 
 ## Widget behavior
 
-Club mode shows the favorite when both a recent result and upcoming match exist. When favorite data is thin, the widget can fall back to another watchlist team or a cached discovery team. Sync runs at most every 6 hours unless `/soccer:sync` is used.
+Club mode shows the favorite when both a recent result and upcoming match exist. When favorite data is thin, the widget can fall back to another watchlist team or a cached discovery team. Sync runs at most every 6 hours unless `/soccer:sync` is used; the widget itself redraws every 6 hours by default, or every `PI_SOCCER_REFRESH_MIN` minutes when that variable holds a valid value.
 
 World Cup widget mode is opt-in when a club watchlist already exists, and automatic when no club favorite exists. It stays compact: followed-country score/next kickoff, goal scorers when available, group rank, notable red-card/penalty/shootout context, today's top matches when the followed country is inactive, and a cache/sync hint. Matchday refresh uses a shorter ~10 minute cadence and does not claim second-by-second live precision.
 
