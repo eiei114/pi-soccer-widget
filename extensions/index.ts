@@ -784,12 +784,64 @@ function readStoredToken(): string | undefined {
   return auth?.type === "api_key" && auth.key ? auth.key : undefined;
 }
 
-function resolveApiToken(): { token?: string; source: TokenSource } {
-  const envToken = process.env.FOOTBALL_DATA_API_TOKEN;
-  if (envToken) return { token: envToken, source: "environment" };
+/**
+ * Normalises a raw `FOOTBALL_DATA_API_TOKEN` value.
+ *
+ * Surrounding whitespace (a trailing newline from `export …=$(cat keyfile)`) and one pair
+ * of surrounding quotes (a `.env`-style paste) are stripped; the rest of the value is kept
+ * untouched for the `X-Auth-Token` header. Anything blank after that counts as unset, so an
+ * empty header never reaches the API.
+ */
+function normalizeEnvApiToken(raw: string | undefined): string | undefined {
+  const trimmed = raw?.trim() ?? "";
+  if (!trimmed) return undefined;
+  const quote = trimmed[0];
+  const unquoted = trimmed.length > 1 && (quote === '"' || quote === "'") && trimmed.endsWith(quote)
+    ? trimmed.slice(1, -1).trim()
+    : trimmed;
+  return unquoted || undefined;
+}
+
+type ApiTokenSetting = { token?: string; source: TokenSource; ignoredEnvValue: boolean };
+
+/**
+ * Resolves the API key: the normalised `FOOTBALL_DATA_API_TOKEN` first, then the stored login key.
+ *
+ * A blank environment value falls through to the stored key instead of being sent as an empty
+ * header. `ignoredEnvValue` reports that a non-empty raw value was rejected, so the caller can
+ * warn once per session without ever naming the key value.
+ */
+function resolveApiTokenSetting(): ApiTokenSetting {
+  const raw = process.env.FOOTBALL_DATA_API_TOKEN;
+  const envToken = normalizeEnvApiToken(raw);
+  if (envToken) return { token: envToken, source: "environment", ignoredEnvValue: false };
+
+  const ignoredEnvValue = Boolean(raw);
   const storedToken = readStoredToken();
-  if (storedToken) return { token: storedToken, source: "stored" };
-  return { source: "missing" };
+  if (storedToken) return { token: storedToken, source: "stored", ignoredEnvValue };
+  return { token: undefined, source: "missing", ignoredEnvValue };
+}
+
+function resolveApiToken(): { token?: string; source: TokenSource } {
+  const { token, source } = resolveApiTokenSetting();
+  return { token, source };
+}
+
+/** Warns once per session start when a blank `FOOTBALL_DATA_API_TOKEN` was ignored; never echoes the key. */
+function applyApiTokenSetting(ctx: any): void {
+  const { source, ignoredEnvValue } = resolveApiTokenSetting();
+  if (!ignoredEnvValue) return;
+
+  try {
+    ctx.ui.notify(
+      source === "stored"
+        ? "Soccer widget: ignoring blank FOOTBALL_DATA_API_TOKEN; using the saved login key."
+        : "Soccer widget: ignoring blank FOOTBALL_DATA_API_TOKEN; it is not configured. Run /soccer:setup.",
+      "warning",
+    );
+  } catch {
+    // A missing UI must not stop the widget from starting.
+  }
 }
 
 function writeStoredToken(token: string): void {
@@ -2098,6 +2150,7 @@ export const __testing = {
   renderWorldCupSnapshot,
   normalizeName,
   readConfig,
+  resolveApiTokenSetting,
   resolveClubRefreshSetting,
   resolveLeagueCodesSetting,
   scoreTeamMatch,
@@ -2111,6 +2164,7 @@ export default function soccerWidgetExtension(pi: ExtensionAPI) {
     if (!ctx.hasUI) return;
 
     currentConfig = readConfig();
+    applyApiTokenSetting(ctx);
     applyClubRefreshSetting(ctx);
     applyLeagueCodesSetting(ctx);
     const generation = ++displayControllerGeneration;

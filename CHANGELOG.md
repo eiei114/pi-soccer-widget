@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.16 - 2026-12-03
+
+### Changed
+
+- `FOOTBALL_DATA_API_TOKEN` is normalized before it is used: surrounding whitespace and one pair of surrounding single or double quotes are trimmed, and a value that is blank afterwards counts as unset. The extension then falls back to the saved login key instead of sending an empty `X-Auth-Token`, `/soccer:status` no longer reports the environment variable as configured, and one session-start warning reports that the blank value was ignored without ever echoing the key.
+
 ## 1.1.15 - 2026-12-03
 
 ### Changed
