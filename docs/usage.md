@@ -53,6 +53,8 @@ Default league search scope:
 | DED | Eredivisie |
 | PPL | Primeira Liga |
 
+`PI_SOCCER_LEAGUES` overrides that scope with a comma-separated list of codes. Accepted codes are the seven above plus `WC` (World Cup). Unknown codes are dropped without querying the API: the extension warns once at session start, naming `PI_SOCCER_LEAGUES`, the rejected codes, and the codes actually in use. When every supplied code is unknown (or the value is empty), the default leagues above are used.
+
 ## Commands
 
 Only colon-form commands are supported:

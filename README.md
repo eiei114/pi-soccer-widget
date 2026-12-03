@@ -26,7 +26,7 @@ Pi extension that shows a compact soccer widget above the prompt editor for your
 - `/soccer:worldcup` menu plus first-run followed-country setup
 - 6-hour sync cache with optional `/soccer:sync`
 - One compact widget at a time
-- Configurable league search scope via `PI_SOCCER_LEAGUES`
+- Configurable league search scope via `PI_SOCCER_LEAGUES` (known codes only; unknown codes are ignored with one session-start warning)
 - Configurable club-mode refresh cadence via `PI_SOCCER_REFRESH_MIN` (1-1440 minutes, default 360)
 - Optional `pi-widget-core` provider support for `pi-widget-host` display switching
 

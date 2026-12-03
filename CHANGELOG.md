@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.1.15 - 2026-12-03
 
 ### Changed
 
+- `PI_SOCCER_LEAGUES` is now validated against the known codes (`PL`, `PD`, `SA`, `BL1`, `FL1`, `DED`, `PPL`, plus `WC`). Unknown codes are dropped before they reach the API and reported in a single session-start warning; when every supplied code is unknown (or the value is empty), the documented default leagues are used.
 - `PI_SOCCER_REFRESH_MIN` now drives the club-mode widget refresh interval instead of being ignored. Values are whole minutes bounded to 1-1440; unset keeps the previous 6-hour cadence, and invalid values fall back to that default with one warning at session start. World Cup mode keeps its 10-minute matchday cadence. A shorter interval re-renders the cached snapshot; the API is still fetched at most every 6 hours unless `/soccer:sync` is used.
 
 ## 1.1.14 - 2026-11-18

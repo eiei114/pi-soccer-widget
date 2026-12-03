@@ -14,6 +14,8 @@
  *   PI_SOCCER_REFRESH_MIN    - club-mode widget refresh interval in minutes, 1-1440
  *                             (default: 360, i.e. the 6-hour snapshot cache cadence)
  *   PI_SOCCER_LEAGUES        - comma-separated football-data league codes
+ *                             (known codes: PL, PD, SA, BL1, FL1, DED, PPL, WC;
+ *                             unknown codes are dropped with one warning)
  *
  * Commands:
  *   /soccer:setup              - guided API key + favorite team setup
@@ -813,11 +815,44 @@ function authStatusText(): string {
   return `${auth}\nSnapshot cache: ${cache.timestamp ? ageText(cache.timestamp) : "empty"}\nDiscovery league: ${cache.discoveryLeagueCode ?? "none"}`;
 }
 
-function leagueCodes(): string[] {
+type LeagueCodesSetting = { codes: string[]; rejectedCodes: string[] };
+
+const KNOWN_LEAGUE_CODES: ReadonlySet<string> = new Set([...DEFAULT_LEAGUES, WORLD_CUP_CODE]);
+
+/**
+ * Parses `PI_SOCCER_LEAGUES` for the club/league path only.
+ *
+ * Unset keeps the documented default leagues. Codes outside the known set are dropped
+ * so a typo never reaches the API, and the caller warns once instead of silently
+ * losing search results. When nothing valid remains, the defaults are used.
+ */
+function resolveLeagueCodesSetting(): LeagueCodesSetting {
   const raw = process.env.PI_SOCCER_LEAGUES;
-  if (!raw) return [...DEFAULT_LEAGUES];
+  if (!raw) return { codes: [...DEFAULT_LEAGUES], rejectedCodes: [] };
   const parsed = raw.split(",").map((part) => part.trim().toUpperCase()).filter(Boolean);
-  return parsed.length > 0 ? parsed : [...DEFAULT_LEAGUES];
+  const codes = parsed.filter((code) => KNOWN_LEAGUE_CODES.has(code));
+  const rejectedCodes = [...new Set(parsed.filter((code) => !KNOWN_LEAGUE_CODES.has(code)))];
+  return { codes: codes.length > 0 ? codes : [...DEFAULT_LEAGUES], rejectedCodes };
+}
+
+function leagueCodes(): string[] {
+  return resolveLeagueCodesSetting().codes;
+}
+
+/** Warns once per session start about rejected `PI_SOCCER_LEAGUES` codes and the codes actually in use. */
+function applyLeagueCodesSetting(ctx: any): void {
+  const setting = resolveLeagueCodesSetting();
+  if (setting.rejectedCodes.length === 0) return;
+
+  try {
+    ctx.ui.notify(
+      `Soccer widget: ignoring unknown PI_SOCCER_LEAGUES codes ${setting.rejectedCodes.join(", ")}. `
+        + `Known codes: ${[...KNOWN_LEAGUE_CODES].join(", ")}; using ${setting.codes.join(", ")}.`,
+      "warning",
+    );
+  } catch {
+    // A missing UI must not stop the widget from starting.
+  }
 }
 
 type ClubRefreshSetting = { intervalMs: number; invalidValue?: string };
@@ -2064,6 +2099,7 @@ export const __testing = {
   normalizeName,
   readConfig,
   resolveClubRefreshSetting,
+  resolveLeagueCodesSetting,
   scoreTeamMatch,
   setFollowedWorldCupTeam,
   shouldUseWorldCupWidget,
@@ -2076,6 +2112,7 @@ export default function soccerWidgetExtension(pi: ExtensionAPI) {
 
     currentConfig = readConfig();
     applyClubRefreshSetting(ctx);
+    applyLeagueCodesSetting(ctx);
     const generation = ++displayControllerGeneration;
     activeDisplayController?.stop();
     activeDisplayController = null;
