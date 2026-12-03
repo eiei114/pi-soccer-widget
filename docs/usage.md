@@ -31,11 +31,14 @@ When set, the environment variable takes priority over the saved auth file.
 ## Optional environment
 
 ```bash
+FOOTBALL_DATA_API_TOKEN=your_api_token
 PI_SOCCER_TEAM="Real Madrid"
 PI_SOCCER_COUNTRY="Japan"
 PI_SOCCER_REFRESH_MIN=360
 PI_SOCCER_LEAGUES=PL,PD,SA,BL1,FL1,DED,PPL
 ```
+
+`FOOTBALL_DATA_API_TOKEN` is normalized before it is sent as the `X-Auth-Token` header: surrounding whitespace (including the trailing newline of `export FOOTBALL_DATA_API_TOKEN=$(cat keyfile)`) and one pair of surrounding single or double quotes are trimmed, and the rest of the value is used as-is. A value that is blank after trimming counts as unset, so the extension falls back to the saved login key from `/soccer:login`, warns once at session start that the blank value was ignored, and `/soccer:status` reports the saved login — or `not configured. Run /soccer:setup.` when no key is stored. The key value itself is never printed.
 
 `PI_SOCCER_REFRESH_MIN` sets the club-mode widget refresh interval in whole minutes and is bounded to `1`–`1440`. Unset means the default 6-hour cadence. `0`, negatives, fractions, non-numeric text and anything above `1440` are ignored: the extension keeps the 6-hour default, warns once at session start, and names `PI_SOCCER_REFRESH_MIN` in that warning. World Cup mode keeps its own matchday cadence (`WORLD_CUP_REFRESH_MS`, 10 minutes) and does not read this variable.
 

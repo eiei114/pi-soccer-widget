@@ -69,6 +69,8 @@ Optional environment fallback:
 FOOTBALL_DATA_API_TOKEN=your_api_token
 ```
 
+`FOOTBALL_DATA_API_TOKEN` is normalized before use: surrounding whitespace and one pair of surrounding quotes are trimmed, and a value that is blank after that counts as unset and falls back to the saved login key (`/soccer:status` reports the source, never the key).
+
 `PI_SOCCER_REFRESH_MIN` (1-1440 minutes) changes how often the club-mode widget redraws from cache; the API itself is still fetched at most every 6 hours. See [docs/usage.md](./docs/usage.md#optional-environment).
 
 ## Usage summary
@@ -144,7 +146,7 @@ Maintainer checklist and tarball expectations: [docs/release.md](./docs/release.
 
 ## Security
 
-API keys are entered through Pi extension UI (`/soccer:login`), stored locally at `~/.pi/agent/pi-soccer-widget-auth.json`, and never sent to the model. `FOOTBALL_DATA_API_TOKEN` overrides the saved file when set. Report security issues privately; see [SECURITY.md](./SECURITY.md).
+API keys are entered through Pi extension UI (`/soccer:login`), stored locally at `~/.pi/agent/pi-soccer-widget-auth.json`, and never sent to the model. `FOOTBALL_DATA_API_TOKEN` overrides the saved file when it holds a non-blank value; surrounding whitespace and one pair of surrounding quotes are trimmed, and a value that is blank after that counts as unset, so the saved key is used and one session-start warning reports the ignored value. Report security issues privately; see [SECURITY.md](./SECURITY.md).
 
 ## Links
 
