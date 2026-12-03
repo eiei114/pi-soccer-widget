@@ -97,11 +97,11 @@ Checked against pi-extension-template policy expectations:
 | World Cup no followed country | ✅ | Guided first-run setup |
 | World Cup API partial failure | ✅ | Falls back to cached data per endpoint |
 | `PI_SOCCER_REFRESH_MIN` bounds | ✅ | Club-mode interval parsed once per session start; invalid values fall back to 6h with a single warning |
+| `PI_SOCCER_LEAGUES` codes | ✅ | Validated against the known codes (PL, PD, SA, BL1, FL1, DED, PPL, WC); unknown codes are dropped with a single session-start warning, all-unknown falls back to the defaults |
 
 ### Validation gaps (follow-up recommended)
 
 - `FOOTBALL_DATA_API_TOKEN` format is not validated before API calls (only fails at HTTP call time)
-- `PI_SOCCER_LEAGUES` accepts any string without validation against known league codes
 - API response shapes are asserted via `as` casts rather than runtime validation
 
 ## 5. Documentation Freshness
