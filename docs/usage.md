@@ -123,15 +123,22 @@ While Host presence is active, Soccer clears its own top-level widget so Host ca
 The extension stores lightweight local state under `~/.pi/agent/`:
 
 - `pi-soccer-widget-auth.json` — stored API key from `/soccer:login`
-- `pi-soccer-widget-config.json`
-- `pi-soccer-widget-teams-cache.json`
+- `pi-soccer-widget-config.json` — favorite team, watchlist and World Cup followed-country state
+- `pi-soccer-widget-teams-cache.json` — cached league team rosters used by `/soccer:search`, refetched after 7 days
 - `pi-soccer-widget-snapshots.json` — 6-hour cached match/standing snapshots
+- `soccer-team.json` — legacy config, read-only fallback
+- `soccer-teams-cache.json` — legacy teams cache, read-only fallback
 
 `pi-soccer-widget-auth.json` contains secret material and is local-only. Do not commit it, paste it into issues, or include it in logs. Use `/soccer:logout` to remove the stored key.
 
 World Cup followed country state lives in optional `worldCup` fields inside `pi-soccer-widget-config.json` and remains backward-compatible with existing club/watchlist config.
 
-Legacy `soccer-team.json` is migrated automatically when present.
+The two legacy files exist for older installs. They are only ever read as fallbacks and are no longer written:
+
+- `soccer-team.json` is read when `pi-soccer-widget-config.json` is missing or unreadable, and its content is migrated into that file. The legacy file itself is left untouched.
+- `soccer-teams-cache.json` is read when `pi-soccer-widget-teams-cache.json` is missing or unreadable. The current cache file wins when both exist.
+
+Both can be deleted once the current files are in place. Deleting `soccer-teams-cache.json` only drops cached team search results, which the next search fetches again.
 
 ## Package management
 

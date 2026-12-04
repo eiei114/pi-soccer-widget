@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.18 - 2026-12-04
+
+### Changed
+
+- `docs/usage.md` "Local files" now names every file the extension reads or writes, including the two read-only legacy fallbacks (`soccer-team.json` for config and `soccer-teams-cache.json` for cached team search results), and states that current versions never write them. `tests/config-migration.test.mjs` pins that a legacy-only teams cache still serves `/soccer:search` and that `pi-soccer-widget-teams-cache.json` wins when both exist. No runtime behaviour changed.
+
 ## 1.1.17 - 2026-12-04
 
 ### Fixed
