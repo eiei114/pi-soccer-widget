@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.19 - 2026-12-04
+
+### Changed
+
+- `docs/usage.md` "Optional environment" and the `extensions/index.ts` header comment no longer list `PI_SOCCER_TEAM`. The variable was never read, and its documented `"Real Madrid"` default never existed: `readConfig` returns no favorite team when there is no config and no legacy file, so the widget renders the no-teams state. The documented set now equals the read set (`FOOTBALL_DATA_API_TOKEN`, `PI_SOCCER_COUNTRY`, `PI_SOCCER_REFRESH_MIN`, `PI_SOCCER_LEAGUES`), and `tests/env-surface.test.mjs` derives both sides from source so they cannot drift apart again. No runtime behaviour changed.
+
 ## 1.1.18 - 2026-12-04
 
 ### Changed

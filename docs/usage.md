@@ -32,7 +32,6 @@ When set, the environment variable takes priority over the saved auth file.
 
 ```bash
 FOOTBALL_DATA_API_TOKEN=your_api_token
-PI_SOCCER_TEAM="Real Madrid"
 PI_SOCCER_COUNTRY="Japan"
 PI_SOCCER_REFRESH_MIN=360
 PI_SOCCER_LEAGUES=PL,PD,SA,BL1,FL1,DED,PPL

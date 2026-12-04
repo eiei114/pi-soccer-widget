@@ -9,7 +9,6 @@
  *   FOOTBALL_DATA_API_TOKEN  - api.football-data.org v4 token (free tier ok)
  *
  * Optional env:
- *   PI_SOCCER_TEAM           - default team name, e.g. "Barcelona" (default: "Real Madrid")
  *   PI_SOCCER_COUNTRY        - default World Cup country, e.g. "Japan" or "JPN"
  *   PI_SOCCER_REFRESH_MIN    - club-mode widget refresh interval in minutes, 1-1440
  *                             (default: 360, i.e. the 6-hour snapshot cache cadence)
