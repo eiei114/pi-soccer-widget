@@ -19,6 +19,10 @@ import { pathToFileURL } from "node:url";
  * for assertions that the widget path cannot expose (dedup results, World Cup
  * normalization). It must stay side-effect free apart from the documented
  * legacy migration write.
+ *
+ * The legacy teams-cache fallback is covered the same way, through
+ * `/soccer:search`: a search served from a cache file makes no request, so with
+ * `fetch` rejecting, a cached hit proves which file readTeamsCache() read.
  */
 
 const originalFetch = globalThis.fetch;
@@ -30,6 +34,10 @@ const REAL_MADRID = { teamId: 86, name: "Real Madrid", shortName: "Real Madrid",
 const BARCELONA = { teamId: 81, name: "Barcelona", shortName: "Barcelona", tla: "BAR", leagueCode: "PD" };
 const JAPAN = { teamId: 900017, name: "Japan", shortName: "Japan", tla: "JPN", leagueCode: "WC" };
 const BRAZIL = { teamId: 900004, name: "Brazil", shortName: "Brazil", tla: "BRA", leagueCode: "WC" };
+
+// Teams-cache rosters keep the raw football-data.org shape, not TeamRecord.
+const RAW_ARSENAL = { id: 57, name: "Arsenal FC", shortName: "Arsenal", tla: "ARS" };
+const RAW_BARCELONA = { id: 81, name: "Barcelona", shortName: "Barcelona", tla: "BAR" };
 
 let testRun = 0;
 
@@ -148,6 +156,27 @@ async function stopSession(events) {
 
 function assertNoNetwork(fetchAttempts) {
   assert.equal(fetchAttempts.length, 0, "the config path must not perform network requests");
+}
+
+function teamsCacheFiles(agentDir) {
+  return {
+    cacheFile: join(agentDir, "pi-soccer-widget-teams-cache.json"),
+    legacyCacheFile: join(agentDir, "soccer-teams-cache.json"),
+  };
+}
+
+/** Runs /soccer:search scoped to one league, so a single cache entry decides the result. */
+async function searchTeams(commands, query) {
+  process.env.FOOTBALL_DATA_API_TOKEN = "fd_test_teams_cache_fallback";
+  process.env.PI_SOCCER_LEAGUES = "PL";
+  try {
+    const { ctx, notifications } = createSessionCtx();
+    await commands.get("soccer:search").handler(query, ctx);
+    return notifications.at(-1);
+  } finally {
+    delete process.env.FOOTBALL_DATA_API_TOKEN;
+    delete process.env.PI_SOCCER_LEAGUES;
+  }
 }
 
 test("legacy soccer-team.json is migrated into pi-soccer-widget-config.json on disk", async () => {
@@ -313,6 +342,49 @@ test("malformed JSON without a legacy file yields an empty config without throwi
     assert.equal(typeof config.updatedAt, "string");
 
     await stopSession(events);
+  });
+});
+
+test("a legacy-only soccer-teams-cache.json still serves team search", async () => {
+  await withConfigExtension(async ({ commands, agentDir, fetchAttempts }) => {
+    const { cacheFile, legacyCacheFile } = teamsCacheFiles(agentDir);
+    writeJson(legacyCacheFile, { PL: { timestamp: Date.now(), teams: [RAW_ARSENAL] } });
+    const legacyBefore = readRaw(legacyCacheFile);
+
+    const notification = await searchTeams(commands, "arsenal");
+
+    assert.deepEqual(notification, {
+      text: [
+        'Search results for "arsenal":',
+        "- Arsenal FC | PL | ARS",
+        "Use a team name with /soccer:add, /soccer:favorite, or /soccer:remove.",
+      ].join("\n"),
+      level: "info",
+    });
+    assert.equal(fetchAttempts.length, 0, "a fresh cache hit must not reach api.football-data.org");
+    assert.equal(existsSync(cacheFile), false, "reading the legacy cache must not create the current cache file");
+    assert.equal(readRaw(legacyCacheFile), legacyBefore, "the legacy cache is read-only");
+  });
+});
+
+test("pi-soccer-widget-teams-cache.json wins over the legacy teams cache when both exist", async () => {
+  await withConfigExtension(async ({ commands, agentDir, fetchAttempts }) => {
+    const { cacheFile, legacyCacheFile } = teamsCacheFiles(agentDir);
+    const timestamp = Date.now();
+    writeJson(cacheFile, { PL: { timestamp, teams: [RAW_BARCELONA] } });
+    writeJson(legacyCacheFile, { PL: { timestamp, teams: [RAW_ARSENAL] } });
+    const cacheBefore = readRaw(cacheFile);
+    const legacyBefore = readRaw(legacyCacheFile);
+
+    const current = await searchTeams(commands, "barcelona");
+    assert.match(current.text, /^Search results for "barcelona":\n- Barcelona \| PL \| BAR\n/);
+
+    const legacy = await searchTeams(commands, "arsenal");
+    assert.deepEqual(legacy, { text: 'No teams found for "arsenal".', level: "warning" });
+
+    assert.equal(fetchAttempts.length, 0, "both searches are served from the current cache file");
+    assert.equal(readRaw(cacheFile), cacheBefore, "a cache hit must not rewrite the current cache");
+    assert.equal(readRaw(legacyCacheFile), legacyBefore, "an ignored legacy cache must not be touched");
   });
 });
 
