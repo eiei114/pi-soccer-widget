@@ -42,7 +42,7 @@ PI_SOCCER_LEAGUES=PL,PD,SA,BL1,FL1,DED,PPL
 
 `PI_SOCCER_REFRESH_MIN` sets the club-mode widget refresh interval in whole minutes and is bounded to `1`–`1440`. Unset means the default 6-hour cadence. `0`, negatives, fractions, non-numeric text and anything above `1440` are ignored: the extension keeps the 6-hour default, warns once at session start, and names `PI_SOCCER_REFRESH_MIN` in that warning. World Cup mode keeps its own matchday cadence (`WORLD_CUP_REFRESH_MS`, 10 minutes) and does not read this variable.
 
-A shorter interval only re-renders the cached snapshot. The API is still fetched at most once per 6 hours (`SNAPSHOT_TTL_MS`) unless `/soccer:sync` forces a sync, so lowering the interval changes how often the widget is redrawn, not how often football-data.org is called.
+A shorter interval only re-renders the cached snapshot. After a successful sync the API stays quiet for 6 hours (`SNAPSHOT_TTL_MS`) unless `/soccer:sync` forces one, so lowering the interval changes how often the widget is redrawn, not how often football-data.org is called. An attempt that fails before writing a new snapshot releases its lock (`SYNC_LOCK_MS`, 5 minutes) immediately, so the next tick retries instead of waiting out the lock.
 
 Default league search scope:
 
