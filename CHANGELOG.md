@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.17 - 2026-12-04
+
+### Fixed
+
+- A club sync that fails before writing a new snapshot timestamp now releases its `lastSyncStartedAt` lock immediately, so the next automatic refresh tick retries instead of silently returning the cached snapshot for up to five minutes. Concurrent non-forced syncs still coalesce while an attempt is in flight, and `/soccer:sync` (forced) behaviour is unchanged.
+
 ## 1.1.16 - 2026-12-03
 
 ### Changed

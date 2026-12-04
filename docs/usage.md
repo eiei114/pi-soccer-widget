@@ -100,7 +100,7 @@ World Cup uses football-data.org `WC` endpoints. `WC` is not part of the normal 
 
 ## Widget behavior
 
-Club mode shows the favorite when both a recent result and upcoming match exist. When favorite data is thin, the widget can fall back to another watchlist team or a cached discovery team. Sync runs at most every 6 hours unless `/soccer:sync` is used; the widget itself redraws every 6 hours by default, or every `PI_SOCCER_REFRESH_MIN` minutes when that variable holds a valid value.
+Club mode shows the favorite when both a recent result and upcoming match exist. When favorite data is thin, the widget can fall back to another watchlist team or a cached discovery team. Sync runs at most every 6 hours unless `/soccer:sync` is used; the widget itself redraws every 6 hours by default, or every `PI_SOCCER_REFRESH_MIN` minutes when that variable holds a valid value. Overlapping sync attempts coalesce, and an attempt that fails releases its lock so the next scheduled tick retries instead of waiting.
 
 World Cup widget mode is opt-in when a club watchlist already exists, and automatic when no club favorite exists. It stays compact: followed-country score/next kickoff, goal scorers when available, group rank, notable red-card/penalty/shootout context, today's top matches when the followed country is inactive, and a cache/sync hint. Matchday refresh uses a shorter ~10 minute cadence and does not claim second-by-second live precision.
 

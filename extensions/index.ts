@@ -1597,49 +1597,64 @@ async function syncData(config: SoccerConfig, token: string, options?: { force?:
   };
   writeSnapshotCache(next);
 
-  const standingsByLeague = new Map<string, StandingTableRow[]>();
-  const loadStandings = async (leagueCode: string): Promise<StandingTableRow[]> => {
-    if (!standingsByLeague.has(leagueCode)) {
-      standingsByLeague.set(leagueCode, await fetchLeagueStandingRows(leagueCode, token));
-    }
-    return standingsByLeague.get(leagueCode) ?? [];
-  };
-
-  for (const team of config.teams) {
-    try {
-      const rows = await loadStandings(team.leagueCode);
-      const row = rows.find((item) => item.team.id === team.teamId);
-      next.snapshots[String(team.teamId)] = await fetchSnapshot(
-        team,
-        token,
-        row ? standingFromRow(row) : null,
-        "watchlist",
-      );
-    } catch {
-      // Keep old snapshot on per-team sync failure.
-    }
-  }
-
-  const leagues = leagueCodes();
-  const league = leagues[Math.floor(Math.random() * leagues.length)] ?? leagues[0];
-  if (league) {
-    try {
-      const rows = (await loadStandings(league)).slice(0, DISCOVERY_TOP_N);
-      next.discoveryLeagueCode = league;
-      next.discoveryTeamIds = rows.map((row) => row.team.id);
-      for (const row of rows) {
-        const team = teamFromStandingRow(row, league);
-        next.snapshots[String(team.teamId)] = await fetchSnapshot(team, token, standingFromRow(row), "discovery");
+  let synced = false;
+  try {
+    const standingsByLeague = new Map<string, StandingTableRow[]>();
+    const loadStandings = async (leagueCode: string): Promise<StandingTableRow[]> => {
+      if (!standingsByLeague.has(leagueCode)) {
+        standingsByLeague.set(leagueCode, await fetchLeagueStandingRows(leagueCode, token));
       }
-    } catch {
-      // Keep old discovery pool on sync failure.
+      return standingsByLeague.get(leagueCode) ?? [];
+    };
+
+    for (const team of config.teams) {
+      try {
+        const rows = await loadStandings(team.leagueCode);
+        const row = rows.find((item) => item.team.id === team.teamId);
+        next.snapshots[String(team.teamId)] = await fetchSnapshot(
+          team,
+          token,
+          row ? standingFromRow(row) : null,
+          "watchlist",
+        );
+      } catch {
+        // Keep old snapshot on per-team sync failure.
+      }
+    }
+
+    const leagues = leagueCodes();
+    const league = leagues[Math.floor(Math.random() * leagues.length)] ?? leagues[0];
+    if (league) {
+      try {
+        const rows = (await loadStandings(league)).slice(0, DISCOVERY_TOP_N);
+        next.discoveryLeagueCode = league;
+        next.discoveryTeamIds = rows.map((row) => row.team.id);
+        for (const row of rows) {
+          const team = teamFromStandingRow(row, league);
+          next.snapshots[String(team.teamId)] = await fetchSnapshot(team, token, standingFromRow(row), "discovery");
+        }
+      } catch {
+        // Keep old discovery pool on sync failure.
+      }
+    }
+
+    next.timestamp = Date.now();
+    next.lastSyncStartedAt = undefined;
+    writeSnapshotCache(next);
+    synced = true;
+    return next;
+  } finally {
+    if (!synced) {
+      // A failed attempt must not block non-forced retries for SYNC_LOCK_MS.
+      // Only release the lock when this invocation still owns it so genuinely
+      // concurrent syncs keep coalescing.
+      const latest = readSnapshotCache();
+      if (latest.lastSyncStartedAt === now) {
+        latest.lastSyncStartedAt = undefined;
+        writeSnapshotCache(latest);
+      }
     }
   }
-
-  next.timestamp = Date.now();
-  next.lastSyncStartedAt = undefined;
-  writeSnapshotCache(next);
-  return next;
 }
 
 function snapshotScore(snapshot: TeamSnapshot | null | undefined): number {
