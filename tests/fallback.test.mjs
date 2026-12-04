@@ -564,6 +564,111 @@ test("PI_SOCCER_REFRESH_MIN does not change the World Cup refresh cadence", asyn
   }
 });
 
+test("a failed sync releases the sync lock so the next non-forced tick retries", async () => {
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  const originalMathRandom = Math.random;
+  let tick;
+
+  globalThis.setInterval = (fn) => {
+    tick = fn;
+    return { unref() {} };
+  };
+  globalThis.clearInterval = () => {};
+
+  try {
+    seedStaleCache(team(57, "Arsenal"));
+    let fetchCalls = 0;
+    globalThis.fetch = async () => {
+      fetchCalls++;
+      return response(500, { message: "server error" });
+    };
+    // Crash the first sync after it takes the lock but before it writes a new
+    // timestamp: the discovery-league pick is the only Math.random caller.
+    let crashNextSync = true;
+    Math.random = () => {
+      if (crashNextSync) {
+        crashNextSync = false;
+        throw new Error("simulated mid-sync crash");
+      }
+      return originalMathRandom();
+    };
+
+    const { widgets } = await startSession();
+    assert.match((widgets.at(-1)?.lines ?? []).join("\n"), /Soccer: Arsenal \| PL/);
+    assert.ok(fetchCalls > 0, "the failed sync should have attempted fetches");
+    assert.equal(readJson(snapshotsFile).lastSyncStartedAt, undefined, "a failed sync must not leave the lock behind");
+
+    const callsAfterFailure = fetchCalls;
+    tick();
+    await new Promise((resolve) => setImmediate(resolve));
+
+    assert.ok(fetchCalls > callsAfterFailure, "the next non-forced tick must retry instead of silently returning the cache");
+    assert.equal(readJson(snapshotsFile).lastSyncStartedAt, undefined);
+  } finally {
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
+    Math.random = originalMathRandom;
+    await registered.events.session_shutdown({ type: "session_shutdown", reason: "reload" }, {});
+  }
+});
+
+test("a concurrent non-forced sync still returns the cache while the first sync is in flight", async () => {
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  let tick;
+
+  globalThis.setInterval = (fn) => {
+    tick = fn;
+    return { unref() {} };
+  };
+  globalThis.clearInterval = () => {};
+
+  try {
+    const arsenal = team(57, "Arsenal");
+    seedStaleCache(arsenal);
+    globalThis.fetch = async () => response(500, { message: "server error" });
+    const { widgets } = await startSession();
+
+    // Expire the TTL again so the next tick must take the sync lock.
+    const cache = readJson(snapshotsFile);
+    cache.timestamp = Date.now() - 7 * 60 * 60 * 1000;
+    delete cache.lastSyncStartedAt;
+    writeJson(snapshotsFile, cache);
+
+    let fetchCalls = 0;
+    let releaseFetch;
+    let firstFetchStarted;
+    const fetchGate = new Promise((resolve) => { releaseFetch = resolve; });
+    const firstStarted = new Promise((resolve) => { firstFetchStarted = resolve; });
+    globalThis.fetch = async () => {
+      fetchCalls++;
+      firstFetchStarted();
+      await fetchGate;
+      return response(500, { message: "server error" });
+    };
+
+    tick();
+    await firstStarted;
+    assert.ok(readJson(snapshotsFile).lastSyncStartedAt, "the in-flight sync should hold the lock");
+
+    const callsWhileFirstInFlight = fetchCalls;
+    tick();
+    await new Promise((resolve) => setImmediate(resolve));
+
+    assert.equal(fetchCalls, callsWhileFirstInFlight, "the concurrent sync must coalesce instead of fetching");
+    assert.match((widgets.at(-1)?.lines ?? []).join("\n"), /cache 2h ago/);
+
+    releaseFetch();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(readJson(snapshotsFile).lastSyncStartedAt, undefined, "the completed sync should clear its lock");
+  } finally {
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
+    await registered.events.session_shutdown({ type: "session_shutdown", reason: "reload" }, {});
+  }
+});
+
 test("refresh timer self-clears if it fires after the extension ctx goes stale", async () => {
   const originalSetInterval = globalThis.setInterval;
   const originalClearInterval = globalThis.clearInterval;

@@ -71,7 +71,7 @@ FOOTBALL_DATA_API_TOKEN=your_api_token
 
 `FOOTBALL_DATA_API_TOKEN` is normalized before use: surrounding whitespace and one pair of surrounding quotes are trimmed, and a value that is blank after that counts as unset and falls back to the saved login key (`/soccer:status` reports the source, never the key).
 
-`PI_SOCCER_REFRESH_MIN` (1-1440 minutes) changes how often the club-mode widget redraws from cache; the API itself is still fetched at most every 6 hours. See [docs/usage.md](./docs/usage.md#optional-environment).
+`PI_SOCCER_REFRESH_MIN` (1-1440 minutes) changes how often the club-mode widget redraws from cache; a successful sync still keeps the API quiet for 6 hours, and a failed attempt releases its lock so the next tick retries. See [docs/usage.md](./docs/usage.md#optional-environment).
 
 ## Usage summary
 
