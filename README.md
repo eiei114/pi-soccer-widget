@@ -115,11 +115,14 @@ Runtime state is written locally under `~/.pi/agent/` (config, auth, cache, snap
 
 ```bash
 npm install
+npm run build     # compile TypeScript to dist/extensions/
 npm test          # build + node:test suite
 npm run check     # test + pack dry-run
-npm run ci        # typecheck + test + release check (same as GitHub Actions CI)
+npm run ci        # typecheck + test + smoke:pi + release:check (same as GitHub Actions CI)
 npm run release:check
 ```
+
+`npm run build` compiles the extension into `dist/extensions/`, which ships in the npm tarball alongside the TypeScript source (`prepack` runs the build before packing). `npm test` runs the build first, so a separate build is only needed when loading compiled output directly.
 
 Load a checkout directly:
 
@@ -131,9 +134,9 @@ Or place the extension under `~/.pi/agent/extensions/` or `.pi/extensions/` and 
 
 ## Release
 
-Releases use GitHub Actions:
+Releases are manual. Merging a version bump to `main` runs CI only; it does not create a tag or publish anything.
 
-- **Auto Release** (`auto-release.yml`) tags `v*` when `package.json` version changes on `main`.
+- **Release (manual)** (`auto-release.yml`) runs only via `workflow_dispatch` on `main`. An authorized maintainer dispatches it; it tags `vX.Y.Z` for the current `package.json` version, creates the GitHub release, and triggers **Publish to npm**. Pushing a `v*.*.*` tag also triggers Publish directly.
 - **Publish to npm** (`publish.yml`) runs `npm run check`, then publishes with npm Trusted Publishing (OIDC).
 
 Before merging a release bump, run:

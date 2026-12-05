@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.20 - 2026-12-05
+
+### Changed
+
+- README "Development" now documents the real CI gate (`npm run ci` = typecheck + test + `smoke:pi` + `release:check`) and the `npm run build` step whose `dist/extensions/` output ships in the npm tarball. README "Release" and `docs/release.md` "GitHub Actions flow" no longer claim a merged version bump auto-tags a release: `auto-release.yml` is `workflow_dispatch`-only on `main`, and publishing happens via that manual dispatch or a pushed `v*.*.*` tag with npm Trusted Publishing (OIDC). `HEALTH_CHECK.md` no longer reports floating `@v4` action tags for `publish.yml`/`auto-release.yml`; both are SHA-pinned. No runtime behaviour changed.
+
 ## 1.1.19 - 2026-12-04
 
 ### Changed

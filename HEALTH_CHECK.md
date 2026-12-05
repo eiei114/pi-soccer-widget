@@ -26,7 +26,7 @@ Follow-up maintenance pass after PR #22 landed. Confirms the baseline is healthy
 
 ### Remaining gaps (follow-up issues filed)
 
-- GitHub Actions in `publish.yml` and `auto-release.yml` still use floating `@v4` tags instead of commit SHAs (supply-chain hardening)
+- ~~GitHub Actions in `publish.yml` and `auto-release.yml` still use floating `@v4` tags instead of commit SHAs (supply-chain hardening)~~ Closed: both workflows pin every Action they use to a commit SHA — `actions/checkout` (`3d3c42e… # v7.0.1`) in each, plus `actions/setup-node` (`949feb2… # v7.1.0`) in `publish.yml`.
 - Command handler and integration test coverage (tracked in #23)
 
 ---
@@ -55,10 +55,10 @@ Checked against pi-extension-template policy expectations:
 
 | Workflow | Status | Notes |
 |----------|--------|-------|
-| `.github/workflows/ci.yml` | ✅ Verified | Runs on PR and push to main. Typecheck → test → pack dry-run → version bump check (PR only). Uses `actions/checkout@v6`, `setup-node@v6`. |
+| `.github/workflows/ci.yml` | ✅ Verified | Runs on PR and push to main. Typecheck → test → pack dry-run → version bump check (PR only). Uses `actions/checkout@v7`, `setup-node@v7`. |
 | `.github/workflows/publish.yml` | ✅ Verified | Trusted Publishing (OIDC `id-token: write`). Validates package before publishing. Checks for already-published version to skip. |
-| `.github/workflows/auto-release.yml` | ✅ Verified | Tags `v*` on version change in `main`. Creates GitHub Release. Triggers publish workflow. |
-| Supply-chain hardening | ⚠️ Note | Some Actions pinned to v4 tags (`publish.yml`, `auto-release.yml`), some to v6 (`ci.yml`). Previous PR (#20) pinned some to commit SHAs, but not all workflows are fully SHA-pinned. |
+| `.github/workflows/auto-release.yml` | ✅ Verified | Manual only (`workflow_dispatch`, guarded to `refs/heads/main`). Tags `vX.Y.Z` for the current version, creates a GitHub Release, and triggers the publish workflow. |
+| Supply-chain hardening | ✅ Note | `publish.yml` pins `actions/checkout` (`3d3c42e… # v7.0.1`) and `actions/setup-node` (`949feb2… # v7.1.0`); `auto-release.yml` pins `actions/checkout` (`3d3c42e… # v7.0.1`) and has no other Action. `ci.yml` still uses floating `@v7` tags. |
 
 ## 3. Test Coverage
 

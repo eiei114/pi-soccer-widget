@@ -38,8 +38,8 @@ Update **README.md** when install/setup, command surface, or environment variabl
 
 ## GitHub Actions flow
 
-1. Merge a version bump to `main`.
-2. **Auto Release** creates tag `vX.Y.Z` and a GitHub release, then triggers **Publish to npm**.
+1. Merge a version bump to `main`. CI runs; nothing is tagged or published automatically.
+2. An authorized maintainer manually dispatches **Release (manual)** (`auto-release.yml`, `workflow_dispatch` only, guarded by `github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'`). It creates tag `vX.Y.Z` and a GitHub release, then triggers **Publish to npm**. Pushing a `v*.*.*` tag also triggers Publish directly.
 3. **Publish to npm** runs `npm run check` and publishes with npm Trusted Publishing (OIDC `id-token: write`).
 
 Routine refactors, test-only changes, or internal tooling updates generally do not need a README or CHANGELOG update unless they change user-facing behavior.
