@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.21 - 2026-12-05
+
+### Fixed
+
+- A `/soccer:*` command invoked from a non-interactive host (`ctx.hasUI` false, such as an RPC/headless session) now warns `Soccer commands require an interactive Pi session.` and returns without reading or writing configuration, instead of being accepted silently. One shared `requireUi` guard replaces the eleven bare early returns in the command registration loop, so a future command cannot ship without the same behaviour. With a UI present the prompts, notifications and widget output are unchanged, and the `session_start` hook still returns early without a UI because there is no widget to draw.
+
 ## 1.1.20 - 2026-12-05
 
 ### Changed
