@@ -75,6 +75,8 @@ Only colon-form commands are supported:
 /soccer:worldcup              open World Cup menu or first-run country setup
 ```
 
+From a non-interactive host (RPC/headless, no dialog-capable UI) every `/soccer:*` command warns `Soccer commands require an interactive Pi session.` and returns without reading or writing configuration.
+
 ## World Cup mode
 
 Run `/soccer:worldcup` to open the menu:

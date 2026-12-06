@@ -2173,6 +2173,12 @@ export const __testing = {
   teamFromConfigArg,
 };
 
+function requireUi(ctx: any): boolean {
+  if (ctx.hasUI) return true;
+  ctx.ui.notify("Soccer commands require an interactive Pi session.", "warning");
+  return false;
+}
+
 export default function soccerWidgetExtension(pi: ExtensionAPI) {
   pi.on("session_start", async (_event, ctx) => {
     if (!ctx.hasUI) return;
@@ -2218,7 +2224,7 @@ export default function soccerWidgetExtension(pi: ExtensionAPI) {
     pi.registerCommand(cmd.name, {
       description: cmd.description,
       handler: async (args: unknown, ctx: any) => {
-        if (!ctx.hasUI) return;
+        if (!requireUi(ctx)) return;
         if (cmd.name === "soccer:worldcup") {
           await handleWorldCupCommand(String(args ?? ""), ctx);
           return;

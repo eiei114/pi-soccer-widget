@@ -88,7 +88,7 @@ function createCtx(options = {}) {
     notifications,
     widgets,
     ctx: {
-      hasUI: true,
+      hasUI: options.hasUI ?? true,
       ui: {
         theme: { fg: (_color, text) => text },
         input: async (...args) => typeof options.input === "function" ? options.input(...args) : options.input ?? "",
@@ -597,5 +597,85 @@ test("/soccer:sync warns and renders the missing-key state without network acces
     });
     assert.match(widgets.at(-1).lines.join("\n"), /API key not set/);
     assert.equal(fetchAttempts.length, 0);
+  });
+});
+
+const NO_UI_MESSAGE = "Soccer commands require an interactive Pi session.";
+
+test("every /soccer:* command warns once and returns without a UI", async () => {
+  await withSoccerCommands(async ({ commands, authFile, configFile }) => {
+    const names = [
+      "soccer:setup",
+      "soccer:login",
+      "soccer:logout",
+      "soccer:status",
+      "soccer:sync",
+      "soccer:search",
+      "soccer:add",
+      "soccer:favorite",
+      "soccer:list",
+      "soccer:remove",
+      "soccer:worldcup",
+    ];
+    assert.deepEqual([...commands.keys()].sort(), [...names].sort(), "the registered command surface changed");
+
+    for (const name of names) {
+      const { ctx, notifications, widgets } = createCtx({ hasUI: false });
+
+      await commands.get(name).handler(name === "soccer:search" ? "Arsenal" : "", ctx);
+
+      assert.deepEqual(
+        notifications,
+        [{ text: NO_UI_MESSAGE, level: "warning" }],
+        `${name} should emit exactly one warning without a UI`,
+      );
+      assert.deepEqual(widgets, [], `${name} must not render a widget without a UI`);
+    }
+
+    assert.equal(existsSync(authFile), false, "no-UI commands must not write the auth file");
+    assert.equal(existsSync(configFile), false, "no-UI commands must not write the config file");
+    assert.equal(fetchAttempts.length, 0, "no-UI commands must not perform network requests");
+  });
+});
+
+test("/soccer:status warns instead of returning silently without a UI", async () => {
+  await withSoccerCommands(async ({ commands, configFile }) => {
+    const status = commands.get("soccer:status");
+    process.env.FOOTBALL_DATA_API_TOKEN = "fd_test_dummy_token_status_no_ui";
+    writeConfig(configFile, [ARSENAL], ARSENAL.teamId);
+    const before = readFileSync(configFile, "utf-8");
+    const { ctx, notifications, widgets } = createCtx({ hasUI: false });
+
+    await status.handler("", ctx);
+
+    assert.deepEqual(notifications, [{ text: NO_UI_MESSAGE, level: "warning" }]);
+    assert.deepEqual(widgets, []);
+    assert.equal(readFileSync(configFile, "utf-8"), before, "status must not rewrite the config file");
+    assert.equal(fetchAttempts.length, 0, "a no-UI status must not perform network requests");
+  });
+});
+
+test("/soccer:worldcup warns instead of opening menus without a UI", async () => {
+  await withSoccerCommands(async ({ commands, configFile }) => {
+    const worldcup = commands.get("soccer:worldcup");
+    process.env.FOOTBALL_DATA_API_TOKEN = "fd_test_dummy_token_worldcup_no_ui";
+    writeConfig(configFile, [ARSENAL], ARSENAL.teamId);
+    const before = readFileSync(configFile, "utf-8");
+    const prompts = [];
+    const selections = [];
+    const { ctx, notifications, widgets } = createCtx({
+      hasUI: false,
+      input: async (prompt) => prompts.push(prompt),
+      select: async (...args) => selections.push(args),
+    });
+
+    await worldcup.handler("", ctx);
+
+    assert.deepEqual(notifications, [{ text: NO_UI_MESSAGE, level: "warning" }]);
+    assert.deepEqual(prompts, [], "the World Cup menu must not prompt without a UI");
+    assert.deepEqual(selections, [], "the World Cup menu must not open a picker without a UI");
+    assert.deepEqual(widgets, []);
+    assert.equal(readFileSync(configFile, "utf-8"), before, "worldcup must not rewrite the config file");
+    assert.equal(fetchAttempts.length, 0, "a no-UI worldcup must not perform network requests");
   });
 });

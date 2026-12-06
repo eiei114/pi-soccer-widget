@@ -93,6 +93,8 @@ Canonical commands (11 total):
 
 Omit the team name on `/soccer:add`, `/soccer:favorite`, or `/soccer:remove` to open a Pi UI picker. Pass a team name for fuzzy match; numeric IDs and cached search indexes are not supported.
 
+From a non-interactive host (RPC/headless, no dialog-capable UI) every `/soccer:*` command warns `Soccer commands require an interactive Pi session.` and returns without reading or writing configuration.
+
 For World Cup menus, widget behavior, environment variables, and local file layout, see [docs/usage.md](./docs/usage.md). For sample widget output, see [docs/examples.md](./docs/examples.md).
 
 ## Optional Widget Host support
