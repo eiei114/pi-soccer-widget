@@ -79,7 +79,7 @@ high / medium / low （根拠: ）
 npm run ci
 ```
 
-`npm run ci` は `release:check` 経由で `npm pack --dry-run` の tarball 内容も検証します。配布物が `extensions/`, `dist/extensions/`, `README.md`, `OPERATIONS.md`, `LICENSE`, `CHANGELOG.md` に収まっているか確認します。
+`npm run ci` は `release:check` 経由で `npm pack --dry-run` の tarball 内容も検証します。配布物が `extensions/`, `dist/extensions/`, `README.md`, `OPERATIONS.md`, `LICENSE`, `CHANGELOG.md`, `docs/`（`usage.md` / `examples.md` / `release.md`。テスト専用の `docs/verification/` は除外）に収まっているか確認します。
 
 ### npm publish（Trusted Publisher）
 

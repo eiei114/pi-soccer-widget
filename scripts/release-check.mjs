@@ -22,9 +22,18 @@ const EXPECTED_FILES = [
   "dist/extensions/index.d.ts",
   "dist/extensions/index.js",
   "dist/extensions/index.js.map",
+  "docs/examples.md",
+  "docs/release.md",
+  "docs/usage.md",
   "extensions/index.ts",
   "package.json",
 ];
+
+// docs/verification/pi-sdk-smoke.json is test-only data: the smoke script and
+// tests/pi-sdk-smoke-capture.test.mjs read it from the repository, never from
+// the installed package. package.json "files" excludes docs/verification/ so
+// it must not appear in the tarball.
+const EXCLUDED_FILES = ["docs/verification/pi-sdk-smoke.json"];
 
 function run(cmd) {
   console.log(`\n▶ ${cmd}`);
@@ -55,8 +64,10 @@ check("Pack file list matches expected", () => {
   const files = JSON.parse(json)[0].files.map((f) => f.path);
   const missing = EXPECTED_FILES.filter((f) => !files.includes(f));
   const extra = files.filter((f) => !EXPECTED_FILES.includes(f));
+  const leaked = files.filter((f) => EXCLUDED_FILES.includes(f));
 
   if (missing.length) throw new Error(`Missing files: ${missing.join(", ")}`);
+  if (leaked.length) throw new Error(`Test-only files must not ship: ${leaked.join(", ")}`);
   if (extra.length) console.warn(`⚠  Extra files (not in expected list): ${extra.join(", ")}`);
 });
 

@@ -27,8 +27,13 @@ This runs `npm run check` (build + dry-run pack) and validates tarball contents 
 - `dist/extensions/index.d.ts`
 - `dist/extensions/index.js`
 - `dist/extensions/index.js.map`
+- `docs/examples.md`
+- `docs/release.md`
+- `docs/usage.md`
 - `extensions/index.ts`
 - `package.json`
+
+`docs/verification/pi-sdk-smoke.json` is test-only data (read by the smoke script and CI tests from the repository) and is excluded from the tarball via `!docs/verification/` in `package.json` `files`; `release:check` fails if it leaks in.
 
 ## When to update docs
 
