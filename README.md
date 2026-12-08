@@ -161,6 +161,7 @@ API keys are entered through Pi extension UI (`/soccer:login`), stored locally a
 - Examples: [docs/examples.md](./docs/examples.md)
 - Release checklist: [docs/release.md](./docs/release.md)
 - Maintainer operations: [OPERATIONS.md](./OPERATIONS.md)
+- Maintenance health snapshot (historical dated report, not current status): [HEALTH_CHECK.md](https://github.com/eiei114/pi-soccer-widget/blob/main/HEALTH_CHECK.md)
 
 ## License
 
