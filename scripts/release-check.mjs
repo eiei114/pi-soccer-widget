@@ -60,7 +60,9 @@ check("npm run check", () => {
 
 // --- Step 2: pack file validation ---
 check("Pack file list matches expected", () => {
-  const json = run("npm pack --dry-run --json 2>/dev/null");
+  // No shell stderr redirect: execSync already pipes stdio, and `2>/dev/null`
+  // breaks the check on Windows (npm scripts run under cmd.exe there).
+  const json = run("npm pack --dry-run --json");
   const files = JSON.parse(json)[0].files.map((f) => f.path);
   const missing = EXPECTED_FILES.filter((f) => !files.includes(f));
   const extra = files.filter((f) => !EXPECTED_FILES.includes(f));
@@ -71,4 +73,9 @@ check("Pack file list matches expected", () => {
   if (extra.length) console.warn(`⚠  Extra files (not in expected list): ${extra.join(", ")}`);
 });
 
-console.log("\n🎉 All release checks passed.");
+// A failed check() sets process.exitCode; never report success in that case.
+if (process.exitCode) {
+  console.error("\n❌ Release checks failed.");
+} else {
+  console.log("\n🎉 All release checks passed.");
+}
