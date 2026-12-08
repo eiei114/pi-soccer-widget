@@ -53,7 +53,7 @@ high / medium / low （根拠: ）
 
 ### 2.3 確認コマンド
 
-- すべての Issue で `npm run ci`（`typecheck` + `test` + `release:check`）の成功を必須条件にします。これは GitHub Actions の CI と同じ検証です。
+- すべての Issue で `npm run ci`（`typecheck` + `test` + `smoke:pi` + `release:check`）の成功を必須条件にします。これは GitHub Actions の CI と同じ検証です。
 - `npm run check` は publish ワークフロー用の軽量チェック（`test` + `npm pack --dry-run`）です。Issue 着手時の受け入れ確認には `npm run ci` を使います。
 - API 取得やキャッシュに触れる変更は、上記に加えて「7. 動作確認観点」の該当項目を受け入れ条件に追記します。
 
@@ -130,7 +130,7 @@ gh workflow run publish.yml --repo eiei114/pi-soccer-widget --ref v0.3.0 -f ref=
 
 最低限、以下を確認対象にします。
 
-- `npm run ci` が通る（TypeScript typecheck、build、テスト、`release:check` を含む）。
+- `npm run ci` が通る（`typecheck` + `test` + `smoke:pi` + `release:check`）。
 - API key 未設定時に案内表示になる。
 - API key 設定済み時に `/soccer:status` が key 本体を表示しない。
 - `/soccer:search` `/soccer:add` `/soccer:favorite` `/soccer:remove` が UI ピッカーと文字列指定の両方で破綻しない。

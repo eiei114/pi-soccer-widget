@@ -6,6 +6,12 @@
 
 - `tests/pi-sdk-smoke-capture.test.mjs` now guards the committed `docs/verification/pi-sdk-smoke.json` against the pinned SDK: the capture must use the current verification contract, record the exact `package.json` dev/test pin for all four Pi SDK packages, keep every case passed with exit code 0 and no unhandled or extension-load errors, and show the pinned version in the `host_shell` observation. A stale capture (previously recorded on Pi 1.5.2 while the pin is 1.7.0) now fails CI with the field, recorded value and pinned value named. The capture was re-recorded with `npm run smoke:pi -- --update-curated-report` on the 1.7.0 pin. No runtime behaviour changed.
 
+## 1.1.23 - 2026-12-08
+
+### Changed
+
+- `OPERATIONS.md` §2.3 「確認コマンド」 and §7 「動作確認観点」 now name every step of the real `npm run ci` chain (`typecheck` + `test` + `smoke:pi` + `release:check`). Both descriptions omitted `smoke:pi` (`scripts/pi-sdk-smoke.mjs`, the Pi SDK smoke capture), and `OPERATIONS.md` ships in the npm tarball, so contributors were told to run a shorter chain than GitHub Actions CI runs before accepting a PR. `tests/operations-ci-alignment.test.mjs` derives both sides from source — the chain from `package.json` `scripts.ci` and the documented steps from every `npm run ci`（…） description in `OPERATIONS.md` — so a step added to or removed from the chain without the same documentation edit fails CI. No runtime behaviour changed.
+
 ## 1.1.22 - 2026-12-08
 
 ### Fixed
