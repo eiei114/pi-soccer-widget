@@ -6,6 +6,12 @@
 
 - `tests/pi-sdk-smoke-capture.test.mjs` now guards the committed `docs/verification/pi-sdk-smoke.json` against the pinned SDK: the capture must use the current verification contract, record the exact `package.json` dev/test pin for all four Pi SDK packages, keep every case passed with exit code 0 and no unhandled or extension-load errors, and show the pinned version in the `host_shell` observation. A stale capture (previously recorded on Pi 1.5.2 while the pin is 1.7.0) now fails CI with the field, recorded value and pinned value named. The capture was re-recorded with `npm run smoke:pi -- --update-curated-report` on the 1.7.0 pin. No runtime behaviour changed.
 
+## 1.1.24 - 2026-12-08
+
+### Changed
+
+- `HEALTH_CHECK.md` is now an explicitly dated snapshot (`2026-07-02`, `2026-07-03`, `2026-12-08`) instead of a report that read like a live claim: the header names the version each part describes (`1.1.0` for the July sections, `1.1.23` at the refresh), a new `## Snapshot refresh (2026-12-08, DOT-5052)` section records what was actually run locally (`npm test` 127/127 across 13 files, `npm run ci`, `npm audit` 2 low severity with no non-breaking fix), every dated finding carries its date, and each 2026-07 item under "remaining gaps" is marked shipped with the issue/PR that shipped it (`#23`, `#83`, `#84`, `#87`, `#88`, `#95`) or listed as still open. The July sections themselves are kept as the historical record. `README.md`'s maintainer `## Links` list gains one line marking the snapshot historical, using the GitHub blob URL because `HEALTH_CHECK.md` is not in `package.json` `files` while `README.md` is. `OPERATIONS.md` is deliberately untouched. No runtime behaviour changed.
+
 ## 1.1.23 - 2026-12-08
 
 ### Changed

@@ -3,12 +3,12 @@
 **Status**: Historical snapshot, not a live health report. Every finding below carries the date it was observed, and any finding dated before the 2026-12-08 refresh is history rather than today's state. The live check contract is `OPERATIONS.md` §2.3「確認コマンド」(`npm run ci`).
 **Snapshot dates**: 2026-07-02 (initial), 2026-07-03 (DOT-521 re-verification), 2026-12-08 (DOT-5052 refresh)
 **Repository**: https://github.com/eiei114/pi-soccer-widget
-**Version described**: 1.1.0 for the 2026-07 sections; 1.1.23 (`package.json` at the 2026-12-08 refresh)
+**Version described**: 1.1.0 for the 2026-07 sections; 1.1.23 (`package.json` at the 2026-12-08 refresh). The PR that records this refresh then bumps to 1.1.24 because `README.md` is a shipped path; no code changed.
 **Multica Issues**: DOT-521 (this report), DOT-5052 (this snapshot refresh)
 
 ## Snapshot refresh (2026-12-08, DOT-5052)
 
-Documentation-only pass over `origin/main` at `714dc20`. No code, test, workflow or `package.json` change; the July sections below are kept as written, with their dates made explicit and their open items resolved.
+Documentation-only pass over `origin/main` at `714dc20`. No code, test or workflow change, and the only `package.json` change is the patch bump this documentation PR takes (see the version note above); the July sections below are kept as written, with their dates made explicit and their open items resolved.
 
 ### State observed at the refresh date (2026-12-08)
 
@@ -17,7 +17,7 @@ Documentation-only pass over `origin/main` at `714dc20`. No code, test, workflow
 | `package.json` version | 1.1.23 (the 2026-07 sections describe 1.1.0) |
 | `npm test` | ✅ 127/127 passing, 0 failed (2026-07-03 recorded 26/26) |
 | `npm run ci` | ✅ Passes locally (`typecheck` + `test` + `smoke:pi` + `release:check`) |
-| npm audit | ⚠️ Not re-verified: the registry mirror in the refresh environment does not implement `/-/npm/v1/security/*`, and Dependabot security alerts are disabled for this repository, so no advisory state is claimed here |
+| `npm audit` | ⚠️ 2 low severity, 0 moderate/high/critical (`minimatch` `>=11.0.6 <=11.0.9`, GHSA-3924-r96c-gp9w, through `@earendil-works/pi-coding-agent`), observed 2026-12-08, exit 1. `npm audit fix --force` would resolve them only by installing `@earendil-works/pi-coding-agent@1.7.0`, a breaking downgrade from the pinned 1.8.0, so no fix was applied |
 
 Test files at the refresh date (127 tests total):
 
@@ -41,7 +41,7 @@ Test files at the refresh date (127 tests total):
 
 - Command handler and integration test coverage (tracked in #23) — **Shipped.** #23 closed as completed on 2026-11-18, delivered by DOT-3704 (#83, 2026-11-15: login, logout, list, remove handlers), DOT-3705 (#84, 2026-11-16: config migration and normalization) and DOT-3960 (#88, 2026-11-19: setup, add, sync handlers). Nothing to re-file.
 - GitHub Actions in `publish.yml` and `auto-release.yml` pinned to commit SHAs — **Shipped** in #87 (2026-11-18) and still pinned at the refresh date (`actions/checkout` `3d3c42e… # v7.0.1` in both, `actions/setup-node` `949feb2… # v7.1.0` in `publish.yml`).
-- npm `protobufjs` moderate advisory — **Fixed on 2026-07-03** by `npm audit fix` in DOT-521 (#24). Not re-verified on 2026-12-08 (see the audit row above); `protobufjs@7.6.6` remains a transitive dependency through `@earendil-works/pi-ai` → `@google/genai`, so a future advisory would arrive as a grouped Dependabot update PR rather than as a claim in this snapshot.
+- npm `protobufjs` moderate advisory — **Fixed on 2026-07-03** by `npm audit fix` in DOT-521 (#24), and re-verified on 2026-12-08: `npm audit` reports no `protobufjs` advisory. `protobufjs@7.6.6` remains a transitive dependency through `@earendil-works/pi-ai` → `@google/genai`, so a future advisory would arrive as a grouped Dependabot update PR rather than as a claim in this snapshot. The advisory `npm audit` does report at the refresh date is a different, low-severity one (see the audit row above).
 
 ### The 2026-07-02 coverage gaps (§3 below)
 
@@ -54,6 +54,7 @@ Named follow-ups only; no new issues are filed from this snapshot.
 - `.github/workflows/ci.yml` still uses floating `actions/checkout@v7` and `actions/setup-node@v7` tags while `publish.yml` and `auto-release.yml` are SHA-pinned (supply-chain hardening, first noted 2026-07-02).
 - API response shapes are still asserted via `as` casts rather than runtime validation (first noted 2026-07-02).
 - `FOOTBALL_DATA_API_TOKEN` is normalized before use — surrounding whitespace and one pair of surrounding quotes trimmed, blank-after-trim treated as unset — by DOT-4666 (#101, 2026-12-04), but its format is still not validated before the API call.
+- Two low severity `npm audit` findings (first observed 2026-12-08): `minimatch` `>=11.0.6 <=11.0.9` (GHSA-3924-r96c-gp9w) via `@earendil-works/pi-coding-agent`. `npm audit fix --force` would resolve them only by downgrading that package to 1.7.0, so no fix was applied; Dependabot security updates are disabled for this repository, so no update PR arrives on its own.
 
 ## DOT-521 Re-verification Summary (2026-07-03)
 
@@ -66,7 +67,7 @@ Follow-up maintenance pass after PR #22 landed. Confirms the baseline is healthy
 | Package completeness | ✅ All template files present (added in PR #22) |
 | Branch `feat/ucl-prediction-ai` | ✅ Merged to `main` via PR #15 (2026-05-30); no abandoned work |
 | Dependabot | ⚠️ Missing on 2026-07-03 → `.github/dependabot.yml` added in DOT-521 (#24) |
-| npm audit | ⚠️ 1 moderate (`protobufjs`) on 2026-07-03 → `npm audit fix` in DOT-521 (#24); not re-verified 2026-12-08 |
+| npm audit | ⚠️ 1 moderate (`protobufjs`) on 2026-07-03 → `npm audit fix` in DOT-521 (#24); re-verified 2026-12-08: no `protobufjs` advisory, 2 low (`minimatch`) instead |
 | Follow-up issue #23 | ✅ Open at this 2026-07-03 re-verification (filed 2026-07-02 for command-handler and config-migration test coverage) → closed as completed 2026-11-18 |
 
 ### Fixes in DOT-521 (2026-07-03, PR #24)
