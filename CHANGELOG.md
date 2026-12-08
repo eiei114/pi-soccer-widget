@@ -6,6 +6,12 @@
 
 - `tests/pi-sdk-smoke-capture.test.mjs` now guards the committed `docs/verification/pi-sdk-smoke.json` against the pinned SDK: the capture must use the current verification contract, record the exact `package.json` dev/test pin for all four Pi SDK packages, keep every case passed with exit code 0 and no unhandled or extension-load errors, and show the pinned version in the `host_shell` observation. A stale capture (previously recorded on Pi 1.5.2 while the pin is 1.7.0) now fails CI with the field, recorded value and pinned value named. The capture was re-recorded with `npm run smoke:pi -- --update-curated-report` on the 1.7.0 pin. No runtime behaviour changed.
 
+## 1.1.22 - 2026-12-08
+
+### Fixed
+
+- The npm tarball now ships `docs/usage.md`, `docs/examples.md` and `docs/release.md` (`"docs/"` added to `package.json` `files`), so the shipped README's usage, examples and release-checklist links resolve for users who installed from npm instead of 404ing. `docs/usage.md` is the only place the environment table and `~/.pi/agent/` file layout are documented. The test-only smoke capture `docs/verification/pi-sdk-smoke.json` stays out of the tarball via `!docs/verification/`; `scripts/release-check.mjs` now asserts the three doc paths in `EXPECTED_FILES`, fails if the test-only capture leaks in, and `OPERATIONS.md` / `docs/release.md` list the new shipped paths. No runtime behaviour changed.
+
 ## 1.1.21 - 2026-12-05
 
 ### Fixed

@@ -1,6 +1,6 @@
 {
   "name": "pi-soccer-widget",
-  "version": "1.1.21",
+  "version": "1.1.22",
   "description": "Pi widget for tracking a favorite soccer team with standings, recent results, and upcoming matches.",
   "type": "module",
   "keywords": [
@@ -28,7 +28,9 @@
     "README.md",
     "OPERATIONS.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "docs/",
+    "!docs/verification/"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
