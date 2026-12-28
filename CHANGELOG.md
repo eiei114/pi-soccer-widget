@@ -6,6 +6,12 @@
 
 - `tests/pi-sdk-smoke-capture.test.mjs` now guards the committed `docs/verification/pi-sdk-smoke.json` against the pinned SDK: the capture must use the current verification contract, record the exact `package.json` dev/test pin for all four Pi SDK packages, keep every case passed with exit code 0 and no unhandled or extension-load errors, and show the pinned version in the `host_shell` observation. A stale capture (previously recorded on Pi 1.5.2 while the pin is 1.7.0) now fails CI with the field, recorded value and pinned value named. The capture was re-recorded with `npm run smoke:pi -- --update-curated-report` on the 1.7.0 pin. No runtime behaviour changed.
 
+## [1.1.26] - 2026-12-29
+
+### Changed
+
+- Dependabot: bump the `pi-sdk` group (`@earendil-works/pi-agent-core`, `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, `@earendil-works/pi-tui`) from 1.8.0 to 1.10.0 (#112). The committed smoke capture in `docs/verification/pi-sdk-smoke.json` was re-recorded with `npm run smoke:pi -- --update-curated-report` on the 1.10.0 pin: all six cases pass with exit code 0, `host_shell` observes `1.10.0`, and all four SDK packages record `1.10.0`. The 1.10.0 breaking change (`codemode` `reachesTools`) does not touch this extension, which uses only the `ExtensionAPI` type and `ctx.ui.*`/`ctx.hasUI`. No runtime behaviour changed.
+
 ## [1.1.25] - 2026-12-22
 
 ### Changed
